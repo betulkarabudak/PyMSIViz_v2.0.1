@@ -1,0 +1,48 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# IDE & Editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Large mass spectrometry imaging data & user outputs (keep repo clean)
+*.ibd
+*.IBD
+*.imzML
+*.imzml
+benchmark_log_*.csv
+roi_statistics_*.csv
+online_identification_*.csv
+
+# Local archives, manuscripts, and temporary workspace files
+01-Au*
+PyMSIViz_v2.0.1_Clean*
+kullanılabilir olan/
+*.zip
+*.doc
+*.docx
+CBM_Submission_Package*
+PyMSIViz_Revised_Manuscript*
