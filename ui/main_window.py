@@ -55,7 +55,7 @@ from core.mpl_widgets import MplWidget
 from core.roi_mgr import ROIManager
 from workers.cancelable_worker import CancelableTaskWorker
 from core.msi_tasks import (task_ai_assist_top_peak, task_roi_volcano)
-from core.analytics import (benjamini_hochberg, compute_global_spectrum_binned)
+from core.analytics import (benjamini_hochberg, compute_global_spectrum_binned, compute_pixel_ratio)
 from workers.worker_manager import WorkerManager
 from ui.online_dialog import OnlineIdentificationDialog
 # ---------------- UI builders ----------------
@@ -193,34 +193,26 @@ class MainWindow(QMainWindow):
 
     def _sync_multi_visibility(self):
         enabled = self.multiCheck.isChecked()
+        is_ratio = bool(getattr(self, "ratioCheck", None) and self.ratioCheck.isChecked())
     
         mz2_ok = bool(self.targetB_textbox.text().strip() and self.width_textboxb.text().strip())
         mz3_ok = bool(self.targetC_textbox.text().strip() and self.width_textboxc.text().strip())
     
         show_img2 = enabled and mz2_ok
-        show_img3 = enabled and mz2_ok and mz3_ok
+        show_img3 = (enabled and mz2_ok and mz3_ok) or (is_ratio and mz2_ok)
     
         self.imageTabs.setTabVisible(1, show_img2)
         self.imageTabs.setTabVisible(2, show_img3)
 
-# --- IMAGE tabs ---
-        show_img2 = enabled and mz2_ok
-        show_img3 = enabled and mz2_ok and mz3_ok    
-        try:
-            self.imageTabs.setTabVisible(1, show_img2)
-            self.imageTabs.setTabVisible(2, show_img3)
-        except Exception:
-            self.imageTabs.widget(1).setVisible(show_img2)
-            self.imageTabs.widget(2).setVisible(show_img3)
-
-        if self.leftTabs.currentIndex() == 1:
-            if (not show_img2 and self.imageTabs.currentIndex() == 1) or (not show_img3 and self.imageTabs.currentIndex() == 2):
-                self.imageTabs.setCurrentIndex(0)
-
-        if self.leftTabs.currentIndex() == 2:
-            cur = self.plotTabs.currentIndex()
-            if (cur == 1 and (not (enabled and mz2_ok))) or (cur == 2 and (not (enabled and mz2_ok and mz3_ok))):
-                self.plotTabs.setCurrentIndex(0)            
+    def _on_ratio_toggled(self, checked: bool):
+        if checked:
+            if not self.multiCheck.isChecked():
+                self.multiCheck.setChecked(True)
+            self.imageTabs.setTabText(2, "Ratio (I1/I2)")
+        else:
+            self.imageTabs.setTabText(2, "Image 3")
+        self._sync_multi_visibility()
+        self._update_image_processing_state()
 
     def _on_worker_cancelled(self):
         self.statusbar.showMessage("⛔ Operation cancelled")
@@ -770,6 +762,8 @@ class MainWindow(QMainWindow):
     
     def _connect_misc_signals(self):
         self.multiCheck.toggled.connect(self._set_multi_enabled)
+        if hasattr(self, "ratioCheck"):
+            self.ratioCheck.toggled.connect(self._on_ratio_toggled)
         self.aboutAction.triggered.connect(self.show_about)
         self.benchExportAction.triggered.connect(self.export_benchmark_csv)
         self.benchClearAction.triggered.connect(self.clear_benchmark_log)
@@ -2588,20 +2582,35 @@ class MainWindow(QMainWindow):
                 QApplication.processEvents()
                 t21 = time.perf_counter()
                 self.last_image2_render_time_s = (t21 - t20)
-            if (mz3 is not None) and (tol3 is not None):
-    
-                # Image 3
-                t30 = time.perf_counter()
-                full3 = self._get_ion_image_cached(mz3, tol3, z)
-                img3, r3, c3 = crop_zero_rows_cols(full3)
-                self._draw_image_on(
-                    self.image3Plot, img3, full3,
-                    f"Image 3: m/z {mz3:.4f} ± {tol3}",
-                    r3, c3, full3.shape, z, mz3, tol3
-                )
-                QApplication.processEvents()
-                t31 = time.perf_counter()
-                self.last_image3_render_time_s = (t31 - t30)
+
+                # Ratio Mode or Image 3
+                if getattr(self, "ratioCheck", None) and self.ratioCheck.isChecked():
+                    t30 = time.perf_counter()
+                    full_ratio = compute_pixel_ratio(full1, full2)
+                    img_ratio, r_ratio, c_ratio = crop_zero_rows_cols(full_ratio)
+                    self._draw_image_on(
+                        self.image3Plot, img_ratio, full_ratio,
+                        f"Ratio: m/z {mz1:.4f} / m/z {mz2:.4f}",
+                        r_ratio, c_ratio, full_ratio.shape, z, mz1, tol1
+                    )
+                    self.imageTabs.setTabText(2, "Ratio (I1/I2)")
+                    QApplication.processEvents()
+                    t31 = time.perf_counter()
+                    self.last_image3_render_time_s = (t31 - t30)
+                elif (mz3 is not None) and (tol3 is not None):
+                    # Image 3
+                    self.imageTabs.setTabText(2, "Image 3")
+                    t30 = time.perf_counter()
+                    full3 = self._get_ion_image_cached(mz3, tol3, z)
+                    img3, r3, c3 = crop_zero_rows_cols(full3)
+                    self._draw_image_on(
+                        self.image3Plot, img3, full3,
+                        f"Image 3: m/z {mz3:.4f} ± {tol3}",
+                        r3, c3, full3.shape, z, mz3, tol3
+                    )
+                    QApplication.processEvents()
+                    t31 = time.perf_counter()
+                    self.last_image3_render_time_s = (t31 - t30)
     
             # ---- Total timing end ----
             t_total1 = time.perf_counter()

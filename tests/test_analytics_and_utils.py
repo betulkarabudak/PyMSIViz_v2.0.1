@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from core.analytics import benjamini_hochberg
+from core.analytics import benjamini_hochberg, compute_pixel_ratio
 from core.utils import bisect_spectrum, crop_zero_rows_cols, validate_numeric_input
 from core.roi_mgr import ROIManager
 
@@ -54,6 +54,30 @@ class TestAnalyticsAndUtils(unittest.TestCase):
         self.assertIsNotNone(mgr.get_roi("Tumor"))
         mgr.remove_roi("Tumor")
         self.assertFalse(mgr.has_rois())
+
+    def test_compute_pixel_ratio(self):
+        # 1. Noise cancellation test:
+        # bio1 is 80.0, bio2 is 20.0 (expected ratio = 4.0)
+        # Random severe matrix and topography multipliers (0.3 to 3.0)
+        np.random.seed(42)
+        noise = np.random.uniform(0.3, 3.0, (10, 10)).astype(np.float32)
+        im1 = 80.0 * noise
+        im2 = 20.0 * noise
+
+        ratio = compute_pixel_ratio(im1, im2)
+        # All valid tissue pixels must cancel out noise and equal 4.0
+        np.testing.assert_allclose(ratio, 4.0, rtol=1e-4)
+
+        # 2. Background suppression test (zeros remain zero)
+        im1[0, 0] = 0.0
+        im2[0, 0] = 0.0
+        ratio_masked = compute_pixel_ratio(im1, im2)
+        self.assertEqual(ratio_masked[0, 0], 0.0)
+
+        # 3. Shape mismatch test
+        with self.assertRaises(ValueError):
+            compute_pixel_ratio(np.ones((5, 5)), np.ones((5, 6)))
+
 
 
 if __name__ == '__main__':

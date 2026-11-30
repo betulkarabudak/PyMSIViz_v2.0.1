@@ -79,16 +79,21 @@ def build_group_mz(self):
         self.multiCheck = QCheckBox("Enable Multi (m/z2–m/z3)")
         self.multiCheck.setChecked(False)
         lay.addWidget(self.multiCheck, 3, 0, 1, 2)
+
+        self.ratioCheck = QCheckBox("Ratio Mode (m/z 1 / m/z 2)")
+        self.ratioCheck.setChecked(False)
+        self.ratioCheck.setToolTip("Pixel-by-pixel metabolite ratio imaging (Image 1 / Image 2) to eliminate matrix effect and tissue topography artifacts.")
+        lay.addWidget(self.ratioCheck, 4, 0, 1, 2)
     
         self.lbl_mz2 = QLabel("m/z 2:")
         self.lbl_tol2 = QLabel("Tolerance 2 (±Da):")
         self.lbl_mz3 = QLabel("m/z 3:")
         self.lbl_tol3 = QLabel("Tolerance 3 (±Da):")
     
-        lay.addWidget(self.lbl_mz2, 4, 0); lay.addWidget(self.targetB_textbox, 4, 1)
-        lay.addWidget(self.lbl_tol2, 5, 0); lay.addWidget(self.width_textboxb, 5, 1)
-        lay.addWidget(self.lbl_mz3, 6, 0); lay.addWidget(self.targetC_textbox, 6, 1)
-        lay.addWidget(self.lbl_tol3, 7, 0); lay.addWidget(self.width_textboxc, 7, 1)
+        lay.addWidget(self.lbl_mz2, 5, 0); lay.addWidget(self.targetB_textbox, 5, 1)
+        lay.addWidget(self.lbl_tol2, 6, 0); lay.addWidget(self.width_textboxb, 6, 1)
+        lay.addWidget(self.lbl_mz3, 7, 0); lay.addWidget(self.targetC_textbox, 7, 1)
+        lay.addWidget(self.lbl_tol3, 8, 0); lay.addWidget(self.width_textboxc, 8, 1)
     
         self._multi_row_widgets = [
             self.lbl_mz2, self.targetB_textbox,

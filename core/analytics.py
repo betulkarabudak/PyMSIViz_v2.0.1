@@ -202,6 +202,51 @@ def compute_global_spectrum_binned(
     return grid.astype(float), agg.astype(float)
 
 
+def compute_pixel_ratio(
+    full1: np.ndarray,
+    full2: np.ndarray,
+    eps: float = 1e-6,
+    threshold_rel: float = 0.01,
+    log_transform: bool = False,
+) -> np.ndarray:
+    """
+    Computes untargeted pixel-by-pixel metabolite/ion ratio imaging (I_1 / I_2).
+    Addresses tissue topography, matrix inhomogeneity, and local ion suppression artifacts.
+
+    Parameters:
+    -----------
+    full1: 2D numpy array for numerator ion (m/z 1).
+    full2: 2D numpy array for denominator ion (m/z 2).
+    eps: Small float to prevent division by zero.
+    threshold_rel: Minimum intensity relative to max intensity to distinguish tissue from background.
+    log_transform: If True, returns log2(ratio) to symmetrically visualize up/down regulation.
+
+    Returns:
+    --------
+    2D numpy array of ratio values, with non-tissue background masked to 0.0.
+    """
+    arr1 = np.asarray(full1, dtype=np.float32)
+    arr2 = np.asarray(full2, dtype=np.float32)
+
+    if arr1.shape != arr2.shape:
+        raise ValueError(f"Shape mismatch: {arr1.shape} vs {arr2.shape}")
+
+    max1 = float(np.nanmax(arr1)) if arr1.size > 0 else 0.0
+    max2 = float(np.nanmax(arr2)) if arr2.size > 0 else 0.0
+    t1 = max1 * threshold_rel if max1 > 0 else 0.0
+    t2 = max2 * threshold_rel if max2 > 0 else 0.0
+    valid_mask = (arr1 > t1) & (arr2 > t2)
+
+    ratio = np.zeros_like(arr1, dtype=np.float32)
+    ratio[valid_mask] = arr1[valid_mask] / (arr2[valid_mask] + eps)
+
+    if log_transform:
+        ratio[valid_mask] = np.log2(np.maximum(ratio[valid_mask], 1e-4))
+
+    return ratio
+
+
+
 
 
 
